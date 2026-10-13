@@ -1,0 +1,81 @@
+name: Daily Apply Link Checker
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: link-checker
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: |
+          pip install curl_cffi playwright
+          python -m playwright install chromium --only-shell
+          sudo python -m playwright install-deps chromium
+          npm install jsdom
+
+      - name: Run pipeline
+        run: bash run_all.sh
+
+      - name: Report and Issue Management
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          total=$(jq -r '.total' summary.json 2>/dev/null || echo 0)
+          dead=$(jq -r '.dead' summary.json 2>/dev/null || echo 0)
+          review=$(jq -r '.needs_review' summary.json 2>/dev/null || echo 0)
+          
+          gh label create link-report --force || true
+          
+          if [ "$dead" -gt 0 ] || [ "$review" -gt 0 ]; then
+            gh issue create --label link-report --title "🔴 Link check $(date +'%Y-%m-%d') — $dead dead, $review to review ($total checked)" --body-file report.md
+          else
+            gh issue close --label link-report -c "✅ All clear! No dead links found today." || true
+            gh issue create --label link-report --title "✅ All clear $(date +'%Y-%m-%d')" --body "Everything is online." || true
+          fi
+
+      - name: Commit Baseline
+        if: always()
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add report_final.csv || true
+          git commit -m "Update baseline report $(date +'%Y-%m-%d')" || true
+          git push || true
+
+      - name: Upload Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-reports
+          path: |
+            report.md
+            report_final.csv
+            summary.json
+          retention-days: 90
