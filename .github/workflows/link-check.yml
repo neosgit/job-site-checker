@@ -56,7 +56,9 @@ jobs:
           if [ "$dead" -gt 0 ] || [ "$review" -gt 0 ]; then
             gh issue create --label link-report --title "🔴 Link check $(date +'%Y-%m-%d') — $dead dead, $review to review ($total checked)" --body-file report.md
           else
-            gh issue close --label link-report -c "✅ All clear! No dead links found today." || true
+            for issue in $(gh issue list --label link-report --state open --json number -q '.[].number'); do
+              gh issue close $issue -c "✅ All clear! No dead links found today." || true
+            done
             gh issue create --label link-report --title "✅ All clear $(date +'%Y-%m-%d')" --body "Everything is online." || true
           fi
 
