@@ -2,7 +2,7 @@
 cd "$(dirname "$0")"
 
 echo "Running Stage 1: Scrape"
-bash scrape.sh || echo "Stage 1 failed"
+python3 scrape.py || echo "Stage 1 failed"
 
 echo "Running Stage 2: HTTP Check"
 bash check.sh || echo "Stage 2 failed"
