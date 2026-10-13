@@ -6,8 +6,14 @@ COOKIE_JAR="cookies.txt"
 
 echo "job_url	type	title	apply_url" > jobs_apply.tsv
 
-# Fetch Sitemap
-curl -s -c "$COOKIE_JAR" -b "$COOKIE_JAR" -A "$UA" "$SITE/wp-sitemap.xml" > index.xml
+# Fetch Sitemap with cookie wall bypass
+html=$(curl -s -L -c "$COOKIE_JAR" -b "$COOKIE_JAR" -A "$UA" "$SITE/wp-sitemap.xml")
+if echo "$html" | grep -qi "One moment, please"; then
+    node solve.js "$SITE/wp-sitemap.xml" "$html"
+    html=$(curl -s -L -c "$COOKIE_JAR" -b "$COOKIE_JAR" -A "$UA" -e "$SITE/wp-sitemap.xml" "$SITE/wp-sitemap.xml")
+fi
+echo "$html" > index.xml
+
 # Extract job sitemaps
 job_sitemaps=$(grep -oP '(?<=<loc>).*?wp-sitemap-posts-job_listing-.*?\.xml(?=</loc>)' index.xml)
 
