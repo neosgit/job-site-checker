@@ -34,7 +34,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install curl_cffi playwright
+          pip install curl_cffi playwright requests
           python -m playwright install chromium --only-shell
           python -m playwright install-deps chromium
           npm install jsdom
