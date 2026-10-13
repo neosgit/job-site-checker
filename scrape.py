@@ -10,7 +10,10 @@ jobs = []
 
 try:
     r = session.get(f"{SITE}/wp-sitemap.xml", timeout=30)
-    job_sitemaps = re.findall(r'<loc>(.*?wp-sitemap-posts-job_listing-.*?\.xml)</loc>', r.text)
+    
+    # Safely extract all loc tags, then filter for job listings
+    all_urls = re.findall(r'<loc>(.*?)</loc>', r.text)
+    job_sitemaps = [u for u in all_urls if 'wp-sitemap-posts-job_listing' in u]
     
     for sm in job_sitemaps:
         print(f"Reading {sm}...")
