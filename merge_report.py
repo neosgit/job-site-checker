@@ -42,7 +42,7 @@ for j in jobs:
         final.append({**j, 'final_verdict': 'LIVE', 'evidence': ev})
 
 # Diff logic
-old_urls = set()
+old_urls = {}
 if os.path.exists('report_final.csv'):
     with open('report_final.csv', 'r') as f:
         old_urls = {r['job_url']: r['title'] for r in csv.DictReader(f)}
