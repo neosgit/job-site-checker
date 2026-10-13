@@ -36,7 +36,7 @@ jobs:
         run: |
           pip install curl_cffi playwright
           python -m playwright install chromium --only-shell
-          sudo python -m playwright install-deps chromium
+          python -m playwright install-deps chromium
           npm install jsdom
 
       - name: Run pipeline
